@@ -4,10 +4,7 @@
   "description": "An open-source GitHub MCP server with stdio and Streamable HTTP transports.",
   "type": "module",
   "license": "MIT",
-  "private": true,
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "engines": { "node": ">=20.0.0" },
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -16,7 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
