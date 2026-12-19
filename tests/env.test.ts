@@ -12,4 +12,22 @@ describe("loadConfig", () => {
   it("requires a GitHub token", () => {
     expect(() => loadConfig({})).toThrow();
   });
+
+  it("requires an auth token when HTTP binds beyond loopback", () => {
+    expect(() => loadConfig({
+      GITHUB_TOKEN: "test-token",
+      MCP_TRANSPORT: "http",
+      MCP_HOST: "0.0.0.0",
+    })).toThrow(/MCP_AUTH_TOKEN/);
+  });
+
+  it("allows non-loopback HTTP when an auth token is configured", () => {
+    const config = loadConfig({
+      GITHUB_TOKEN: "test-token",
+      MCP_TRANSPORT: "http",
+      MCP_HOST: "0.0.0.0",
+      MCP_AUTH_TOKEN: "local-test-secret",
+    });
+    expect(config.MCP_AUTH_TOKEN).toBe("local-test-secret");
+  });
 });
