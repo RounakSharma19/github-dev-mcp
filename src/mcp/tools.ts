@@ -60,7 +60,7 @@ export function registerTools(server: McpServer, client: GitHubClient): void {
     },
   }, async ({ owner, repo, path, ref }) => {
     const segments = path.split("/");
-    if (path.startsWith("/") || path.includes("\\\\") || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    if (path.startsWith("/") || path.includes("\\") || segments.some((segment) => !segment || segment === "." || segment === "..")) {
       throw new Error("File path must be a relative repository path without empty, dot, or parent segments");
     }
     const query = ref ? `?ref=${encodeURIComponent(ref)}` : "";
