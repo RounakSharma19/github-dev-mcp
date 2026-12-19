@@ -1,15 +1,16 @@
 # GitHub Dev MCP
 
-An open-source Model Context Protocol (MCP) server for GitHub, built with TypeScript and Node.js. It exposes repository, issue, pull request, branch, file, and code-search operations to MCP-compatible AI clients.
+An open-source Model Context Protocol (MCP) server for GitHub, built with TypeScript and Node.js. It exposes repository, issue, pull request, commit, branch, file, and code-search operations to MCP-compatible AI clients.
 
-**Status:** Early development (0.1.0). The current implementation is a starter release; review the CI result and known limitations before using it with important repositories.
+**Status:** Early development (0.2.0). Review the CI result and known limitations before using it with important repositories.
 
 ## Features
 
 - stdio transport for local MCP clients.
 - Streamable HTTP transport for remote MCP clients.
-- Zod input validation.
-- Fine-grained GitHub token support.
+- Zod input validation and fine-grained GitHub token support.
+- Pull-request inspection: metadata, changed files, patch snippets, and mergeability.
+- Commit history and branch/tag/commit comparisons.
 - TypeScript, Vitest, ESLint, and GitHub Actions CI.
 
 ## MCP tools
@@ -20,6 +21,10 @@ An open-source Model Context Protocol (MCP) server for GitHub, built with TypeSc
 | `github_get_repository` | Read repository metadata | Metadata: read |
 | `github_list_issues` | List issues | Issues: read |
 | `github_list_pull_requests` | List pull requests | Pull requests: read |
+| `github_get_pull_request` | Read PR metadata and mergeability | Pull requests: read |
+| `github_list_pull_request_files` | Read changed files and patch snippets | Pull requests: read |
+| `github_list_commits` | List commits for a ref | Contents: read |
+| `github_compare_commits` | Compare refs and inspect changed files | Contents: read |
 | `github_get_file_contents` | Read a repository file | Contents: read |
 | `github_list_branches` | List branches | Contents: read |
 | `github_search_code` | Search accessible code | Depends on repository access |
@@ -117,8 +122,10 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] Streamable HTTP transport
 - [x] Environment validation and basic tests
 - [x] CI workflow
+- [x] Pull request metadata and changed-file inspection
+- [x] Commit history and ref comparison
 - [ ] Expand tool and transport integration tests
-- [ ] Add pull request reviews, comments, commits, and branch operations
+- [ ] Add pull request reviews, comments, and branch write operations
 - [ ] Add resource and prompt examples
 - [ ] Prepare npm release after CI and security review
 
