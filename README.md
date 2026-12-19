@@ -87,7 +87,7 @@ Then run:
 pnpm dev
 ```
 
-The MCP endpoint is `http://127.0.0.1:3000/mcp`. A non-loopback host requires `MCP_AUTH_TOKEN`. Do not expose this development server directly to the public internet; use TLS, authentication, rate limiting, and a trusted reverse proxy.
+The MCP endpoint is `http://127.0.0.1:3000/mcp`. A non-loopback host requires `MCP_AUTH_TOKEN`. `MCP_ALLOWED_HOSTS` controls the accepted Host header values. Each stateless POST request receives an isolated MCP server and transport. Do not expose this development server directly to the public internet; use TLS, authentication, rate limiting, and a trusted reverse proxy.
 
 ## Quality checks
 
