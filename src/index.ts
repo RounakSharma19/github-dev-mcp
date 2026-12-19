@@ -7,16 +7,16 @@ import { startStdio } from "./transports/stdio.js";
 async function main(): Promise<void> {
   const config = loadConfig();
   const client = new GitHubClient(config.GITHUB_TOKEN);
-  const server = createMcpServer(client);
 
   if (config.MCP_TRANSPORT === "http") {
-    await startHttp(server, {
+    await startHttp(() => createMcpServer(client), {
       host: config.MCP_HOST,
       port: config.MCP_PORT,
+      allowedHosts: config.MCP_ALLOWED_HOSTS.split(",").map((host) => host.trim()).filter(Boolean),
       ...(config.MCP_AUTH_TOKEN ? { authToken: config.MCP_AUTH_TOKEN } : {}),
     });
   } else {
-    await startStdio(server);
+    await startStdio(createMcpServer(client));
   }
 }
 
