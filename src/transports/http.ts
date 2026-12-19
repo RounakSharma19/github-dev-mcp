@@ -3,34 +3,61 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export async function startHttp(
-  server: McpServer,
-  options: { host: string; port: number; authToken?: string },
+  createMcpServer: () => McpServer,
+  options: { host: string; port: number; authToken?: string; allowedHosts: string[] },
 ): Promise<void> {
   const isLoopback = options.host === "127.0.0.1" || options.host === "localhost" || options.host === "::1";
   if (!isLoopback && !options.authToken) {
     throw new Error("An MCP_AUTH_TOKEN is required when binding HTTP to a non-loopback host");
   }
 
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-  await server.connect(transport);
+  const allowedHosts = new Set(
+    [...options.allowedHosts, options.host, "localhost", "127.0.0.1", "::1"]
+      .map((host) => host.toLowerCase().replace(/^\[|\]$/g, "")),
+  );
 
   const httpServer = createServer(async (req, res) => {
+    if (req.url?.split("?")[0] === "/health" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ status: "ok", name: "github-dev-mcp" }));
+      return;
+    }
     if (req.url?.split("?")[0] !== "/mcp") {
       res.writeHead(404).end("Not found");
       return;
     }
 
-    if (options.authToken && req.headers.authorization !== `Bearer ${options.authToken}`) {
-      res.writeHead(401).end("Unauthorized");
+    let requestHostname = "";
+    try {
+      requestHostname = new URL(`http://${req.headers.host ?? ""}`).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    } catch {
+      res.writeHead(400).end("Invalid Host header");
+      return;
+    }
+    if (!allowedHosts.has(requestHostname)) {
+      res.writeHead(403).end("Host header is not allowed");
       return;
     }
 
-    if (req.method !== "POST" && req.method !== "GET" && req.method !== "DELETE") {
-      res.writeHead(405, { Allow: "GET, POST, DELETE" }).end("Method not allowed");
+    if (options.authToken && req.headers.authorization !== `Bearer ${options.authToken}`) {
+      res.writeHead(401, { "WWW-Authenticate": "Bearer" }).end("Unauthorized");
       return;
     }
+
+    if (req.method !== "POST") {
+      res.writeHead(405, { Allow: "POST" }).end("Use POST for stateless MCP requests");
+      return;
+    }
+
+    const server = createMcpServer();
+    // The SDK runtime uses undefined for stateless mode; the v1 type omits undefined from this optional property.
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined as never });
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
 
     try {
+      await server.connect(transport);
       await transport.handleRequest(req, res);
     } catch {
       if (!res.headersSent) res.writeHead(500).end("Internal server error");
