@@ -7,6 +7,17 @@ const envSchema = z.object({
   MCP_HOST: z.string().default("127.0.0.1"),
   MCP_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   MCP_AUTH_TOKEN: z.string().optional(),
+}).superRefine((config, context) => {
+  const isLoopback = config.MCP_HOST === "127.0.0.1"
+    || config.MCP_HOST === "localhost"
+    || config.MCP_HOST === "::1";
+  if (config.MCP_TRANSPORT === "http" && !isLoopback && !config.MCP_AUTH_TOKEN) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["MCP_AUTH_TOKEN"],
+      message: "MCP_AUTH_TOKEN is required when HTTP binds to a non-loopback host",
+    });
+  }
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
