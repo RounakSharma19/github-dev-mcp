@@ -59,9 +59,13 @@ export function registerTools(server: McpServer, client: GitHubClient): void {
       ref: z.string().min(1).max(200).optional(),
     },
   }, async ({ owner, repo, path, ref }) => {
+    const segments = path.split("/");
+    if (path.startsWith("/") || path.includes("\\\\") || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+      throw new Error("File path must be a relative repository path without empty, dot, or parent segments");
+    }
     const query = ref ? `?ref=${encodeURIComponent(ref)}` : "";
     const result = await client.request<{ content?: string; encoding?: string; name?: string; path?: string }>(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split("/").map(encodeURIComponent).join("/")}${query}`,
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${segments.map(encodeURIComponent).join("/")}${query}`,
     );
     return jsonResult({
       ...result,
