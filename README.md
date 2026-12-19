@@ -1,82 +1,131 @@
 # GitHub Dev MCP
 
-An open-source Model Context Protocol (MCP) server for GitHub, built with TypeScript and Node.js. It is designed to expose GitHub repository, issue, pull request, branch, file, and code-search capabilities to MCP-compatible AI clients.
+An open-source Model Context Protocol (MCP) server for GitHub, built with TypeScript and Node.js. It exposes repository, issue, pull request, branch, file, and code-search operations to MCP-compatible AI clients.
 
-> **Status:** Initial project scaffold. APIs and transports are being implemented incrementally. Review the current implementation and test status before using it with important repositories.
+**Status:** Early development (0.1.0). The current implementation is a starter release; review the CI result and known limitations before using it with important repositories.
 
-## Goals
+## Features
 
-- Support local MCP clients through **stdio**.
-- Support remote clients through **Streamable HTTP**.
-- Validate all tool inputs with Zod.
-- Keep credentials in environment variables; never commit tokens.
-- Prefer least-privilege GitHub token permissions.
-- Provide automated tests, linting, typechecking, and builds.
+- stdio transport for local MCP clients.
+- Streamable HTTP transport for remote MCP clients.
+- Zod input validation.
+- Fine-grained GitHub token support.
+- TypeScript, Vitest, ESLint, and GitHub Actions CI.
 
-## Planned tools
+## MCP tools
 
-| Tool | Purpose |
-| --- | --- |
-| `github_get_authenticated_user` | Read the authenticated GitHub user |
-| `github_get_repository` | Read repository metadata |
-| `github_list_issues` | List repository issues |
-| `github_list_pull_requests` | List pull requests |
-| `github_get_file_contents` | Read a repository file |
-| `github_list_branches` | List repository branches |
-| `github_search_code` | Search repository code |
-| `github_create_issue` | Create an issue |
-
-The available tools depend on the configured token permissions and the implementation currently checked into the repository.
+| Tool | Purpose | Permission |
+| --- | --- | --- |
+| `github_get_authenticated_user` | Read authenticated user | User |
+| `github_get_repository` | Read repository metadata | Metadata: read |
+| `github_list_issues` | List issues | Issues: read |
+| `github_list_pull_requests` | List pull requests | Pull requests: read |
+| `github_get_file_contents` | Read a repository file | Contents: read |
+| `github_list_branches` | List branches | Contents: read |
+| `github_search_code` | Search accessible code | Depends on repository access |
+| `github_create_issue` | Create an issue | Issues: read/write |
 
 ## Requirements
 
-- Node.js 20 or newer
-- pnpm 9 or newer
-- A GitHub Personal Access Token for authenticated GitHub API access
+- Node.js 20+
+- pnpm 9+
+- A GitHub fine-grained personal access token
 
-## Quick start
+## Setup
 
 ```bash
 pnpm install
 cp .env.example .env
 ```
 
-Set `GITHUB_TOKEN` in `.env`. Do not commit the `.env` file.
+Add your token to `.env`:
+
+```dotenv
+GITHUB_TOKEN=github_pat_your_token_here
+MCP_TRANSPORT=stdio
+```
+
+Never commit `.env` or paste a real token into an issue, pull request, or chat.
+
+## Run with stdio
 
 ```bash
 pnpm dev
 ```
 
-Use the scripts declared in `package.json` for build, lint, typecheck, and tests. The exact scripts are the source of truth for the current scaffold.
+Configure your MCP client to launch the built server with Node.js, or use the development command from the project directory. Example client configuration:
 
-## Configuration
+```json
+{
+  "mcpServers": {
+    "github-dev-mcp": {
+      "command": "node",
+      "args": ["/absolute/path/to/github-dev-mcp/dist/index.js"],
+      "env": {
+        "GITHUB_TOKEN": "YOUR_GITHUB_TOKEN"
+      }
+    }
+  }
+}
+```
 
-See [`.env.example`](./.env.example) for supported environment variables. Keep HTTP listening on localhost during local development. Before exposing an HTTP server beyond localhost, configure authentication, TLS termination, and an appropriate network boundary.
+Build first with `pnpm build`.
 
-## Security
+## Run with Streamable HTTP
 
-- Never hard-code or commit access tokens.
-- Use a fine-grained token scoped to only the repositories you need.
-- Grant read permissions by default; enable issue write access only when needed.
-- Treat repository contents, issue text, and pull request descriptions as untrusted input.
-- See [SECURITY.md](./SECURITY.md) for reporting guidance.
+Set the following in `.env`:
 
-## Development
+```dotenv
+MCP_TRANSPORT=http
+MCP_HOST=127.0.0.1
+MCP_PORT=3000
+```
+
+Then run:
 
 ```bash
-pnpm install
+pnpm dev
+```
+
+The MCP endpoint is `http://127.0.0.1:3000/mcp`. A non-loopback host requires `MCP_AUTH_TOKEN`. Do not expose this development server directly to the public internet; use TLS, authentication, rate limiting, and a trusted reverse proxy.
+
+## Quality checks
+
+```bash
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
+# or run all checks
+pnpm check
 ```
 
-Not every command may be available until the corresponding implementation is merged. Please report missing or failing scripts as issues.
+The GitHub Actions workflow runs the same checks on pushes and pull requests. Check the Actions tab for the current result.
+
+## Token permissions
+
+See [docs/token-permissions.md](docs/token-permissions.md) for least-privilege token scopes.
+
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md).
+
+## Roadmap
+
+- [x] Initial GitHub API client and MCP tools
+- [x] stdio transport
+- [x] Streamable HTTP transport
+- [x] Environment validation and basic tests
+- [x] CI workflow
+- [ ] Expand tool and transport integration tests
+- [ ] Add pull request reviews, comments, commits, and branch operations
+- [ ] Add resource and prompt examples
+- [ ] Prepare npm release after CI and security review
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) and follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
-MIT. See [LICENSE](./LICENSE).
+MIT. See [LICENSE](LICENSE).
