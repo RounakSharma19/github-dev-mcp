@@ -7,6 +7,7 @@ const envSchema = z.object({
   MCP_HOST: z.string().default("127.0.0.1"),
   MCP_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   MCP_AUTH_TOKEN: z.string().optional(),
+  MCP_ALLOWED_HOSTS: z.string().default("localhost,127.0.0.1"),
 }).superRefine((config, context) => {
   const isLoopback = config.MCP_HOST === "127.0.0.1"
     || config.MCP_HOST === "localhost"
