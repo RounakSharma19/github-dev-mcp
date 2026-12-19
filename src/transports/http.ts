@@ -6,24 +6,23 @@ export async function startHttp(
   server: McpServer,
   options: { host: string; port: number; authToken?: string },
 ): Promise<void> {
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-  });
+  const isLoopback = options.host === "127.0.0.1" || options.host === "localhost" || options.host === "::1";
+  if (!isLoopback && !options.authToken) {
+    throw new Error("An MCP_AUTH_TOKEN is required when binding HTTP to a non-loopback host");
+  }
 
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
 
   const httpServer = createServer(async (req, res) => {
-    if (req.url !== "/mcp") {
+    if (req.url?.split("?")[0] !== "/mcp") {
       res.writeHead(404).end("Not found");
       return;
     }
 
-    if (options.authToken) {
-      const authorization = req.headers.authorization;
-      if (authorization !== `Bearer ${options.authToken}`) {
-        res.writeHead(401).end("Unauthorized");
-        return;
-      }
+    if (options.authToken && req.headers.authorization !== `Bearer ${options.authToken}`) {
+      res.writeHead(401).end("Unauthorized");
+      return;
     }
 
     if (req.method !== "POST" && req.method !== "GET" && req.method !== "DELETE") {
