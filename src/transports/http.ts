@@ -38,11 +38,10 @@ export async function startHttp(
       return;
     }
 
-    // This service uses a pre-shared static bearer token, not OAuth.
-    // Do not send WWW-Authenticate: Bearer: MCP clients may interpret that
-    // challenge as an instruction to discover an OAuth authorization server.
-    if (options.authToken && req.headers.authorization !== `Bearer ${options.authToken}`) {
-      res.writeHead(401, { "Content-Type": "text/plain" }).end("Unauthorized");
+    // Static shared-secret authentication is intentionally separate from OAuth.
+    // Use a custom header and 403 so MCP clients do not initiate OAuth discovery.
+    if (options.authToken && req.headers["x-mcp-auth-token"] !== options.authToken) {
+      res.writeHead(403, { "Content-Type": "text/plain" }).end("Forbidden");
       return;
     }
 
